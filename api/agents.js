@@ -1,10 +1,15 @@
 // GET /api/agents?section=bhfl|bfs — list that section's Hunar agents (all except Archived)
 import { HUNAR_BASE, keyFor, sectionOf } from "./_keys.js";
+import { clientIp, limited, tooMany } from "./_guard.js";
 
 export default {
   async fetch(request) {
+    if (request.method !== "GET") {
+      return Response.json({ error: "Method not allowed" }, { status: 405 });
+    }
     const k = keyFor(sectionOf(request));
     if (k.error) return Response.json({ error: k.error }, { status: k.status });
+    if (limited(`agents:${clientIp(request)}`, 30, 60 * 1000)) return tooMany();   // 30 / min per IP
     try {
       const agents = [];
       for (let page = 1; page <= 10; page++) {
